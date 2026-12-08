@@ -1,0 +1,540 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>CE Capacity Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky input rail on the left, results on the right; stacks to one column on phones. */
+:root{
+  --bg:#F4F7F8;--surface:#FFFFFF;--surface2:#EBF0F2;--line:#D6DEE3;
+  --fg:#14232B;--muted:#586A74;
+  --accent:#0E7490;--accent-ink:#FFFFFF;--accent-soft:#D3EDF4;--accent-strong:#0A5468;--bar:#86C3D4;--chat:#D9772B;--ai:#E3B04B;
+  --good:#15803D;--good-soft:#DAF2E1;--warn:#9A5A06;--warn-soft:#FAEACB;--crit:#B42318;--crit-soft:#FBE0DD;
+  --font-head:"Space Grotesk","Inter",system-ui,sans-serif;--font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D161B;--surface:#14222A;--surface2:#1B2B34;--line:#2A3C46;
+  --fg:#E6EEF2;--muted:#94A7B1;
+  --accent:#4FB6D1;--accent-ink:#04212A;--accent-soft:#12394A;--accent-strong:#8FD6E8;--bar:#2D7B92;--chat:#F0A060;--ai:#C99A3F;
+  --good:#5FCB84;--good-soft:#12331F;--warn:#E8A94B;--warn-soft:#3A2A0D;--crit:#F0857A;--crit-soft:#3D1A16;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D161B;--surface:#14222A;--surface2:#1B2B34;--line:#2A3C46;
+  --fg:#E6EEF2;--muted:#94A7B1;
+  --accent:#4FB6D1;--accent-ink:#04212A;--accent-soft:#12394A;--accent-strong:#8FD6E8;--bar:#2D7B92;--chat:#F0A060;--ai:#C99A3F;
+  --good:#5FCB84;--good-soft:#12331F;--warn:#E8A94B;--warn-soft:#3A2A0D;--crit:#F0857A;--crit-soft:#3D1A16;color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance}
+h1{font-size:26px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:15px;font-weight:600}
+.sub{color:var(--muted);margin:4px 0 20px;max-width:70ch}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:18px}
+@media (min-width:901px){.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.group{display:flex;flex-direction:column;gap:10px;min-width:0}
+.group+.group{border-top:1px solid var(--line);padding-top:16px}
+.glabel{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:12.5px;font-weight:500}
+.field .hint{font-size:11.5px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=number]{width:100%;font:inherit;font-variant-numeric:tabular-nums;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
+input[type=number]:focus-visible,button:focus-visible,summary:focus-visible,input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface2);border-radius:8px;padding:3px;gap:2px}
+.seg button{font:inherit;font-size:12.5px;font-weight:500;border:0;background:transparent;color:var(--muted);padding:6px 4px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:12px;font-variant-numeric:tabular-nums;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:3px 10px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.derived{font-size:12.5px;background:var(--accent-soft);color:var(--fg);border-radius:6px;padding:8px 10px}
+.derived b{font-variant-numeric:tabular-nums}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:12.5px}
+.check input{margin-top:3px;accent-color:var(--accent)}
+.btn{font:inherit;font-size:12.5px;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:7px 10px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+details.more>summary{cursor:pointer;font-family:var(--font-head);font-weight:600;font-size:15px}
+.more>.group{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+details.adv summary{cursor:pointer;font-size:12.5px;font-weight:500}
+.hgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.hgrid label{font-size:10.5px;color:var(--muted);display:block;font-variant-numeric:tabular-nums}
+.hgrid input{padding:4px 6px;font-size:12px}
+
+.results{display:flex;flex-direction:column;gap:16px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.klabel{font-size:12px;font-weight:500;opacity:.85}
+.kpi:not(.main) .klabel{color:var(--muted);opacity:1}
+.kval{font-family:var(--font-head);font-size:38px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kunit{font-size:12.5px}
+.ksub{font-size:12px;margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.kpi:not(.main) .ksub{color:var(--muted)}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.crit{background:var(--crit-soft);color:var(--crit)}
+.kpi.main .pill{background:var(--accent-ink);color:var(--accent-strong)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.card h2{margin-bottom:2px}
+.cardsub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#chart{width:100%}
+#chart svg{display:block;width:100%;height:auto;overflow:visible}
+.ax{stroke:var(--line);stroke-width:1}
+.gl{stroke:var(--line);stroke-width:1;stroke-dasharray:2 3}
+.tx{fill:var(--muted);font-size:11px;font-family:var(--font-body);font-variant-numeric:tabular-nums}
+.tt{fill:var(--fg);font-size:11px;font-weight:600;font-family:var(--font-body)}
+.area{fill:var(--accent);opacity:.14}
+.line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.dot{fill:var(--surface);stroke:var(--accent);stroke-width:2}
+.bar{fill:var(--bar)}.bar.pk{fill:var(--accent)}.bar.bad{fill:var(--crit)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+tr.cur td{background:var(--accent-soft);font-weight:600}
+tbody tr:last-child td{border-bottom:0}
+.hcbar{display:inline-block;height:8px;border-radius:2px;background:var(--accent);vertical-align:middle;margin-left:8px}
+td.ok{color:var(--good)}td.no{color:var(--crit);font-weight:600}
+.gapneg{color:var(--warn);font-weight:600}.gapok{color:var(--good);font-weight:600}
+.notes{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.notes b{color:var(--fg)}
+details.hr summary{cursor:pointer;font-family:var(--font-head);font-weight:600;font-size:15px}
+.warnbox{background:var(--crit-soft);color:var(--crit);border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:500}
+@media (max-width:520px){#sc th:nth-child(3),#sc td:nth-child(3){display:none}#sc th,#sc td{padding:7px 5px;font-size:13px}#sc th{font-size:10px;letter-spacing:0}.hcbar{display:none}.card{padding:12px}}
+@media (prefers-reduced-motion:no-preference){.kval{transition:opacity .15s}}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+.bar.ch{fill:var(--chat)}.bar.pk{fill:var(--accent)}
+.line.ch{stroke:var(--chat)}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface2);border-radius:8px;padding:3px;gap:2px}
+.seg3 button,.seg2 button{font:inherit;font-size:13px;font-weight:500;border:0;background:transparent;color:var(--muted);padding:7px 4px;border-radius:6px;cursor:pointer}
+.seg3 button[aria-pressed=true],.seg2 button[aria-pressed=true]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+.seg2{display:grid;grid-template-columns:1fr 1fr;background:var(--surface2);border-radius:8px;padding:3px;gap:2px}
+.quick{background:var(--accent-soft);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.tabpanel{display:flex;flex-direction:column;gap:12px}
+.tabpanel .sec{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tabpanel .sec+.sec{border-top:1px solid var(--line);padding-top:14px}
+.split{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dotk{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+@media (max-width:520px){#aitbl th:nth-child(3),#aitbl td:nth-child(3){display:none}#aitbl th,#sc th{white-space:normal}#aitbl th,#aitbl td{padding:7px 3px;font-size:12px}#aitbl th:first-child,#aitbl td:first-child{padding-left:6px}}
+</style>
+
+<div class="wrap">
+  <h1>CE Capacity Planner</h1>
+  <p class="sub">Plan calls and chat together. Enter a growth forecast or volumes for each channel, set how much of chat AI resolves, and see the agents each hour needs, the total agent-hours and how many people to roster.</p>
+
+  <div class="layout">
+    <aside class="panel" aria-label="Inputs">
+      <div class="quick">
+        <div class="glabel">Growth for calls and chat</div>
+        <div class="field"><label for="qGrowth">Growth on both baselines (%)</label><input id="qGrowth" type="number" step="0.5" placeholder="mixed"></div>
+        <div class="chips" id="qchips"></div>
+      </div>
+
+      <div class="seg3" role="group" aria-label="Input sections">
+        <button type="button" id="tb-calls" aria-pressed="true">Calls</button>
+        <button type="button" id="tb-chat" aria-pressed="false">Chat</button>
+        <button type="button" id="tb-team" aria-pressed="false">Team</button>
+      </div>
+
+      <!-- CALLS -->
+      <div class="tabpanel" id="tab-calls">
+        <div class="sec">
+          <div class="glabel">Call volume</div>
+          <div class="field"><label for="cBase">Current calls per day (baseline)</label><input id="cBase" type="number" min="1" step="1">
+            <span class="hint">Starts at 270, the Sep 1-15 daily average. Replace it with your latest.</span></div>
+          <div class="field"><label id="cmlabel">Forecast by</label>
+            <div class="seg" role="group" aria-labelledby="cmlabel"><button type="button" id="cm-growth" aria-pressed="true">Growth %</button><button type="button" id="cm-day" aria-pressed="false">Calls / day</button><button type="button" id="cm-month" aria-pressed="false">Calls / month</button></div></div>
+          <div class="field" id="cf-growth"><label for="cGrowth">Call growth (%)</label><input id="cGrowth" type="number" step="0.5"></div>
+          <div class="field" id="cf-day" hidden><label for="cDay">Forecast calls per day</label><input id="cDay" type="number" min="1" step="1"></div>
+          <div class="field" id="cf-month" hidden><label for="cMonth">Forecast calls per month</label><input id="cMonth" type="number" min="30" step="10"><span class="hint">Divided by 30.4 days.</span></div>
+          <div class="derived" id="cDerived"></div>
+        </div>
+        <div class="sec">
+          <div class="glabel">Call handling and targets</div>
+          <div class="row2"><div class="field"><label for="cAht">AHT (min)</label><input id="cAht" type="number" min="0.5" step="0.1"></div><div class="field"><label for="cPat">Patience (sec)</label><input id="cPat" type="number" min="5" step="5"></div></div>
+          <span class="hint" style="font-size:11.5px;color:var(--muted)">Patience is the average wait before a caller hangs up. Your logs show 90 sec.</span>
+          <div class="row2"><div class="field"><label for="cAb">Max drop rate (%)</label><input id="cAb" type="number" min="0.1" step="0.1"></div><div class="field"><label for="cSl">Service level (%)</label><input id="cSl" type="number" min="1" max="100" step="1"></div></div>
+          <div class="row2"><div class="field"><label for="cT">Answered within (sec)</label><input id="cT" type="number" min="1" step="1"></div><div class="field"><label for="cFloor">Min call agents</label><input id="cFloor" type="number" min="1" max="20" step="1"></div></div>
+          <label class="check"><input type="checkbox" id="cUseAb"><span>Staff to the drop-rate target</span></label>
+          <label class="check"><input type="checkbox" id="cUseSl"><span>Staff to the service-level target</span></label>
+          <div class="derived" id="cCap"></div>
+        </div>
+        <details class="adv"><summary>Hourly call pattern</summary>
+          <p class="hint" style="font-size:11.5px;color:var(--muted);margin:8px 0 0">Jul 1-25 average calls per hour. Only the shape counts.</p><div class="hgrid" id="hgridC"></div></details>
+      </div>
+
+      <!-- CHAT -->
+      <div class="tabpanel" id="tab-chat" hidden>
+        <div class="sec">
+          <div class="glabel">Chat volume</div>
+          <div class="row2"><div class="field"><label for="tTotalM">Total chats / month</label><input id="tTotalM" type="number" min="1" step="10"></div><div class="field"><label for="tAppM">of which app chat</label><input id="tAppM" type="number" min="0" step="10"></div></div>
+          <div class="field"><label id="histlabel">Load a month as the baseline</label><div class="chips" id="hist" role="group" aria-labelledby="histlabel"></div><span class="hint">AI started in September on every channel except app chat.</span></div>
+          <div class="field"><label id="tmlabel">Forecast by</label>
+            <div class="seg" role="group" aria-labelledby="tmlabel"><button type="button" id="tm-growth" aria-pressed="true">Growth %</button><button type="button" id="tm-day" aria-pressed="false">Chats / day</button><button type="button" id="tm-month" aria-pressed="false">Chats / month</button></div></div>
+          <div class="field" id="tf-growth"><label for="tGrowth">Chat growth (%)</label><input id="tGrowth" type="number" step="0.5"></div>
+          <div class="field" id="tf-day" hidden><label for="tDay">Forecast chats per day (all channels)</label><input id="tDay" type="number" min="1" step="1"></div>
+          <div class="field" id="tf-month" hidden><label for="tMonth">Forecast chats per month (all channels)</label><input id="tMonth" type="number" min="30" step="10"><span class="hint">Divided by 30.4 days. App chat share stays as in the baseline.</span></div>
+          <div class="derived" id="tDerived"></div>
+        </div>
+        <div class="sec">
+          <div class="glabel">AI resolution</div>
+          <div class="field"><label for="tAi">AI resolves this % of other-channel chats</label><input id="tAi" type="number" min="0" max="100" step="1"><input id="tAiRange" type="range" min="0" max="100" step="1" aria-label="AI resolution slider for other channels"></div>
+          <div class="field"><label for="tAiApp">AI resolves this % of app chats</label><input id="tAiApp" type="number" min="0" max="100" step="1"><span class="hint">App chat is fully human today, so this starts at 0.</span></div>
+          <div class="derived" id="tAiLine"></div>
+        </div>
+        <div class="sec">
+          <div class="glabel">Chat handling and targets</div>
+          <div class="row2"><div class="field"><label for="tAht">Resolution time (min)</label><input id="tAht" type="number" min="1" step="1"></div><div class="field"><label for="tConc">Chats per agent at once</label><input id="tConc" type="number" min="1" max="20" step="1"></div></div>
+          <div class="row2"><div class="field"><label for="tSl">Picked up in time (%)</label><input id="tSl" type="number" min="1" max="100" step="1"></div><div class="field"><label for="tT">Within (sec)</label><input id="tT" type="number" min="5" step="5"></div></div>
+          <div class="row2"><div class="field"><label for="tOcc">Max occupancy (%)</label><input id="tOcc" type="number" min="30" max="100" step="1"></div><div class="field"><label for="tFloor">Min chat agents</label><input id="tFloor" type="number" min="1" max="20" step="1"></div></div>
+          <label class="check"><input type="checkbox" id="tUseSl"><span>Staff to the pickup target</span></label>
+          <span class="hint" style="font-size:11.5px;color:var(--muted)">Min chat agents applies when chat has its own agents (see the Team tab).</span>
+        </div>
+        <details class="adv"><summary>Hourly chat pattern</summary>
+          <p class="hint" style="font-size:11.5px;color:var(--muted);margin:8px 0 0">July chats by hour. Only the shape counts.</p><div class="hgrid" id="hgridT"></div></details>
+      </div>
+
+      <!-- TEAM -->
+      <div class="tabpanel" id="tab-team" hidden>
+        <div class="sec">
+          <div class="glabel">How chat is staffed</div>
+          <div class="seg2" role="group" aria-label="Chat staffing model"><button type="button" id="mx-dedicated" aria-pressed="true">Own chat agents</button><button type="button" id="mx-shared" aria-pressed="false">Same agents as calls</button></div>
+          <div class="derived" id="mixNote"></div>
+        </div>
+        <div class="sec">
+          <div class="glabel">Team (calls and chat)</div>
+          <div class="row2"><div class="field"><label for="shrink">Shrinkage (%)</label><input id="shrink" type="number" min="0" max="80" step="1"></div><div class="field"><label for="shift">Shift (hours)</label><input id="shift" type="number" min="4" max="12" step="0.5"></div></div>
+          <div class="row2"><div class="field"><label for="days">Days per week</label><input id="days" type="number" min="1" max="7" step="1"></div><div class="field"><label for="current">Current agents (all)</label><input id="current" type="number" min="0" step="1"></div></div>
+          <span class="hint" style="font-size:11.5px;color:var(--muted)">Starts at 13, your earlier plan. Set it to 0 to hide the hire/spare gap.</span>
+        </div>
+        <button type="button" class="btn" id="reset">Reset everything to defaults</button>
+      </div>
+    </aside>
+
+    <section class="results" aria-live="polite">
+      <div class="kpis">
+        <div class="kpi main"><span class="klabel">Agents to roster</span><span class="kval" id="k-hc">-</span><span class="kunit">people, calls and chat</span><span class="ksub" id="k-hc-sub"></span></div>
+        <div class="kpi"><span class="klabel">Agent-hours needed</span><span class="kval" id="k-hrs">-</span><span class="kunit">on the floor, per day</span><span class="ksub" id="k-hrs-sub"></span></div>
+        <div class="kpi"><span class="klabel">Peak on the floor</span><span class="kval" id="k-peak">-</span><span class="kunit">agents at once</span><span class="ksub" id="k-peak-sub"></span></div>
+        <div class="kpi"><span class="klabel">Service targets</span><span class="kval" id="k-svc">-</span><span class="kunit">channels on target</span><span class="ksub" id="k-svc-sub"></span></div>
+      </div>
+      <div id="alert"></div>
+
+      <div class="card">
+        <h2>Agents needed by hour</h2>
+        <p class="cardsub" id="chartsub"></p>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Call agents</span><span><i style="background:var(--chat)"></i>Chat agents</span><span><i style="background:var(--crit)"></i>Target not met</span><span><i style="background:var(--accent);opacity:.5"></i>Calls per hour (line)</span><span><i style="background:var(--chat);opacity:.7"></i>Chats to agents (line)</span></div>
+        <div id="chart"></div>
+      </div>
+
+      <div class="card">
+        <h2>What if volume grows?</h2>
+        <p class="cardsub" id="scsub"></p>
+        <div class="tbl"><table id="sc"><thead><tr><th>Growth</th><th>Calls / day</th><th>Chats / day</th><th>Agent-hrs / day</th><th>Roster</th><th>Vs current</th></tr></thead><tbody></tbody></table></div>
+      </div>
+
+      <div class="card">
+        <h2>What if AI resolves more chats?</h2>
+        <p class="cardsub" id="aisub"></p>
+        <div class="tbl"><table id="aitbl"><thead><tr><th>AI resolves</th><th>To agents / day</th><th>Chat hrs</th><th>Total hrs</th><th>Roster</th><th>Saved</th></tr></thead><tbody></tbody></table></div>
+      </div>
+
+      <div class="card">
+        <details class="hr">
+          <summary>Hour-by-hour detail</summary>
+          <div class="tbl" style="margin-top:10px"><table id="hr"><thead><tr><th>Hour</th><th>Calls</th><th>Call agents</th><th>Call drop</th><th>Chats to agents</th><th>Chat agents</th><th>Chat in time</th><th>Total agents</th></tr></thead><tbody></tbody></table></div>
+        </details>
+      </div>
+
+      <div class="card notes">
+        <h2>How it works</h2>
+        <span><b>Calls.</b> Erlang A with abandonment. For each hour the planner finds the fewest agents that keep drops under your target and meet the service level.</span>
+        <span><b>Chat.</b> AI resolves your chosen share of other-channel chats, and the rest go to agents. Each agent has several chat slots. Each human chat holds a slot for the resolution time, and the planner finds the fewest agents that meet the pickup target.</span>
+        <span><b>Own chat agents.</b> Chat agents are added on top of call agents, hour by hour, like your earlier model. At least the minimum chat agents are on every hour, so quiet hours cost the same whatever AI does.</span>
+        <span><b>Same agents as calls.</b> Chat work is added to the call agents as fractional workload at the occupancy cap, with no minimum crew for chat and no credit for call agents' idle time. It gives a lower total, and chat pickup time is not checked.</span>
+        <span><b>Roster.</b> Weekly agent-hours (daily x 7) divided by productive hours per agent: shift x days x (1 - shrinkage), rounded up. Hours are pooled, so this is a headcount estimate and not a shift schedule.</span>
+        <span><b>Limits.</b> Calls and chats share one shrinkage, shift and days setting. Chat abandonment is not modelled, and slots are treated as fully pooled. The hourly shapes come from July.</span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+var CallEng=(function(){
+var BASE_CALLS=[4.48,2.92,2.28,0.8,0.52,1.24,1.76,2.24,4.08,8.36,12.52,15.12,18.72,18.2,16.12,16.96,16.72,14.04,14.4,13.48,13.76,11.2,10.48,8.88];
+var MAX_AGENTS=60;
+function erlangB(n,a){var b=1;for(var k=1;k<=n;k++){b=a*b/(k+a*b);}return b;}
+function seriesA(x,y){var s=1,t=1;for(var j=1;j<20000;j++){t*=y/(x+j);s+=t;if(t<1e-16*s)break;}return s;}
+function metrics(callsHr,ahtSec,patSec,n,T){
+  if(callsHr<=0)return{pw:0,pab:0,asa:0,sl:1};
+  var lam=callsHr/3600,a=lam*ahtSec,x=n*patSec/ahtSec,y=lam*patSec;
+  var A=seriesA(x,y),B=erlangB(n,a);
+  var pn=B/(1-B+B*A);
+  var pw=Math.min(1,pn*A);
+  var pab=Math.max(0,Math.min(1,pn*((y-x)*A+x)/y));
+  var asa=pab*patSec;
+  var sl=asa<=1e-6?1:Math.max(0,1-pw*Math.exp(-T*pw/asa));
+  return{pw:pw,pab:pab,asa:asa,sl:sl};
+}
+function hourPlan(calls,p){
+  var n,m,ok=false;
+  for(n=Math.max(1,p.floor);n<=MAX_AGENTS;n++){
+    m=metrics(calls,p.aht*60,p.pat,n,p.T);
+    if((!p.useAb||m.pab<=p.abTarget)&&(!p.useSl||m.sl>=p.slTarget)){ok=true;break;}
+  }
+  if(!ok){n=MAX_AGENTS;m=metrics(calls,p.aht*60,p.pat,n,p.T);}
+  return{n:n,ok:ok,pab:m.pab,asa:m.asa,sl:m.sl};
+}
+function scaleFactor(p,base){
+  var tot=base.reduce(function(a,b){return a+b;},0);
+  if(p.mode==="day")return p.callsDay/tot;
+  if(p.mode==="month")return (p.callsMonth/(365/12))/tot;
+  return 1+p.growth/100;
+}
+function solve(p,base){
+  base=base||BASE_CALLS;
+  var f=scaleFactor(p,base),rows=[],tot=0,hrs=0,w1=0,w2=0,w3=0,peak=0,peakH=0,allOk=true;
+  for(var h=0;h<24;h++){
+    var calls=base[h]*f,r=hourPlan(calls,p);
+    rows.push({h:h,calls:calls,n:r.n,ok:r.ok,pab:r.pab,asa:r.asa,sl:r.sl});
+    tot+=calls;hrs+=r.n;w1+=calls*r.pab;w2+=calls*r.asa;w3+=calls*r.sl;
+    if(r.n>peak){peak=r.n;peakH=h;}
+    if(!r.ok)allOk=false;
+  }
+  var prod=p.shift*p.days*(1-p.shrink/100);
+  var hcRaw=prod>0?hrs*7/prod:0,hc=Math.ceil(hcRaw-1e-9);
+  return{rows:rows,factor:f,callsDay:tot,agentHrsDay:hrs,agentHrsWeek:hrs*7,agentHrsMonth:hrs*365/12,
+    peak:peak,peakH:peakH,prodWeek:prod,hcRaw:hcRaw,hc:hc,gap:hc-p.current,allOk:allOk,
+    pab:tot?w1/tot:0,asa:tot?w2/tot:0,sl:tot?w3/tot:1};
+}
+
+
+return{solve:solve,BASE:BASE_CALLS};})();
+var ChatEng=(function(){
+var SHAPE_DEFAULT=[224,159,94,72,51,48,50,74,97,139,184,213,254,248,257,282,239,233,235,256,227,260,249,238];
+var MAX_AGENTS=60;
+function erlangB(n,a){var b=1;for(var k=1;k<=n;k++){b=a*b/(k+a*b);}return b;}
+// chat slots: each agent holds conc chats at once, so N = agents*conc servers, each chat lasts ahtMin
+function chatMetrics(a,N,ahtMin,T){
+  if(a<=0)return{pw:0,asa:0,sl:1,occ:0};
+  var occ=a/N;
+  if(occ>=1)return{pw:1,asa:Infinity,sl:0,occ:occ};
+  var B=erlangB(N,a),C=B/(1-occ*(1-B));
+  var ahtSec=ahtMin*60;
+  return{pw:C,asa:C*ahtSec/(N-a),sl:1-C*Math.exp(-(N-a)*T/ahtSec),occ:occ};
+}
+function hourPlan(humanHr,p){
+  var a=humanHr*p.aht/60,n,m,ok=false;
+  for(n=Math.max(1,p.floor);n<=MAX_AGENTS;n++){
+    var N=n*p.conc;m=chatMetrics(a,N,p.aht,p.T);
+    if(m.occ<=p.occCap&&(!p.useSl||m.sl>=p.slTarget)){ok=true;break;}
+  }
+  if(!ok){n=MAX_AGENTS;m=chatMetrics(a,n*p.conc,p.aht,p.T);}
+  return{n:n,ok:ok,load:a,occ:m.occ,sl:m.sl,asa:m.asa};
+}
+// p.totalDay, p.appDay (chats per day, forecast), p.ai (0-1, other channels), p.aiApp (0-1, app chat)
+function solve(p,shape){
+  var tot=shape.reduce(function(a,b){return a+b;},0)||1,rows=[],hrs=0,peak=0,peakH=0,peakLoad=-1,allOk=true,wsl=0,wocc=0,wasa=0,humanTot=0,aiTot=0;
+  var other=Math.max(0,p.totalDay-p.appDay);
+  var humanDay=other*(1-p.ai)+p.appDay*(1-p.aiApp),aiDay=other*p.ai+p.appDay*p.aiApp;
+  for(var h=0;h<24;h++){
+    var f=shape[h]/tot,hum=humanDay*f,ai=aiDay*f,r=hourPlan(hum,p);
+    rows.push({h:h,total:hum+ai,human:hum,ai:ai,n:r.n,ok:r.ok,load:r.load,occ:r.occ,sl:r.sl,asa:r.asa});
+    hrs+=r.n;humanTot+=hum;wsl+=hum*r.sl;wocc+=r.load;wasa+=hum*r.asa;
+    if(r.n>peak)peak=r.n;
+    if(hum>peakLoad){peakLoad=hum;peakH=h;}
+    if(!r.ok)allOk=false;
+  }
+  var prod=p.shift*p.days*(1-p.shrink/100),hcRaw=prod>0?hrs*7/prod:0,hc=Math.ceil(hcRaw-1e-9);
+  var slots=0;rows.forEach(function(r){slots+=r.n*p.conc;});
+  return{rows:rows,totalDay:p.totalDay,humanDay:humanDay,aiDay:aiDay,agentHrsDay:hrs,agentHrsWeek:hrs*7,agentHrsMonth:hrs*365/12,
+    peak:peak,peakH:peakH,hcRaw:hcRaw,hc:hc,gap:p.current>0?hc-p.current:null,allOk:allOk,
+    sl:humanDay?wsl/humanDay:1,asa:humanDay?wasa/humanDay:0,occ:slots?wocc/slots:0};
+}
+
+
+return{solve:solve,SHAPE:SHAPE_DEFAULT};})();
+
+(function(){
+var DPM=365/12;
+var HIST={Aug:[8441,3904],Sep:[8840,3861],Oct:[9294,3803],Nov:[9504,3501]};
+var DEF={cBase:270,cMode:"growth",cGrowth:0,cDay:270,cMonth:8200,cAht:3.5,cPat:90,cAb:2.5,cSl:80,cT:20,cUseAb:true,cUseSl:true,cFloor:1,cShape:CallEng.BASE.slice(),
+  tTotalM:9504,tAppM:3501,tMode:"growth",tGrowth:0,tDay:312,tMonth:9500,tAi:60,tAiApp:0,tAht:30,tConc:6,tSl:80,tT:60,tUseSl:true,tOcc:85,tFloor:1,tShape:ChatEng.SHAPE.slice(),
+  shrink:35,shift:9,days:6,current:13,mix:"dedicated"};
+var LIM={cBase:[1,5000],cGrowth:[-60,300],cDay:[1,5000],cMonth:[30,150000],cAht:[0.5,120],cPat:[5,1800],cAb:[0.1,50],cSl:[1,100],cT:[1,600],cFloor:[1,20],
+  tTotalM:[1,200000],tAppM:[0,200000],tGrowth:[-60,300],tDay:[1,6000],tMonth:[30,200000],tAi:[0,100],tAiApp:[0,100],tAht:[1,240],tConc:[1,20],tSl:[1,100],tT:[5,3600],tOcc:[30,100],tFloor:[1,20],
+  shrink:[0,80],shift:[4,12],days:[1,7],current:[0,500]};
+var NUM=Object.keys(LIM),BOOL=["cUseAb","cUseSl","tUseSl"],SHAPES=["cShape","tShape"],MODES=["cMode","tMode"];
+var KEY="ce-capacity-combined-v1";
+var S=JSON.parse(JSON.stringify(DEF));
+try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);
+  NUM.forEach(function(k){if(typeof o[k]==="number"&&isFinite(o[k]))S[k]=o[k];});
+  BOOL.forEach(function(k){if(typeof o[k]==="boolean")S[k]=o[k];});
+  MODES.forEach(function(k){if(["growth","day","month"].indexOf(o[k])>=0)S[k]=o[k];});
+  SHAPES.forEach(function(k){if(Array.isArray(o[k])&&o[k].length===24&&o[k].every(function(v){return typeof v==="number"&&v>=0;}))S[k]=o[k];});
+  if(o.mix==="shared"||o.mix==="dedicated")S.mix=o.mix;}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var $=function(id){return document.getElementById(id);};
+var nf=function(v,d){return Number(v).toLocaleString("en-US",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+var hh=function(h){return (h<10?"0":"")+h+":00";};
+function clamp(k,v){var l=LIM[k];return Math.min(l[1],Math.max(l[0],v));}
+var tab="calls";
+
+/* ---------- parameters ---------- */
+function callForecast(){return S.cMode==="day"?S.cDay:(S.cMode==="month"?S.cMonth/DPM:S.cBase*(1+S.cGrowth/100));}
+function chatBase(){var totB=S.tTotalM/DPM,appB=Math.min(S.tAppM,S.tTotalM)/DPM;return{totB:totB,share:totB?appB/totB:0};}
+function chatForecast(){var b=chatBase();return S.tMode==="day"?S.tDay:(S.tMode==="month"?S.tMonth/DPM:b.totB*(1+S.tGrowth/100));}
+function callP(over){var shapeTot=S.cShape.reduce(function(a,b){return a+b;},0)||1;
+  return Object.assign({mode:"day",callsDay:callForecast(),aht:S.cAht,pat:S.cPat,abTarget:S.cAb/100,slTarget:S.cSl/100,T:S.cT,useAb:S.cUseAb,useSl:S.cUseSl,floor:S.cFloor,shrink:S.shrink,shift:S.shift,days:S.days,current:S.current},over||{});}
+function runCall(over){var tot=S.cShape.reduce(function(a,b){return a+b;},0)||1;return CallEng.solve(callP(over),S.cShape.map(function(v){return v/tot;}));}
+function runChat(over){var b=chatBase(),tf=chatForecast();
+  return ChatEng.solve(Object.assign({totalDay:tf,appDay:tf*b.share,ai:S.tAi/100,aiApp:S.tAiApp/100,aht:S.tAht,conc:S.tConc,T:S.tT,slTarget:S.tSl/100,useSl:S.tUseSl,occCap:S.tOcc/100,floor:S.tFloor,shrink:S.shrink,shift:S.shift,days:S.days,current:S.current},over||{}),S.tShape);}
+function combine(CR,TR){
+  var shared=S.mix==="shared",rows=[],ch=0,th=0,peak=-1,peakH=0,i,occ=S.tOcc/100;
+  for(i=0;i<24;i++){var c=CR.rows[i],t=TR.rows[i],tn=shared?t.load/(S.tConc*occ):t.n,tot=c.n+tn;
+    rows.push({h:i,c:c,t:t,cn:c.n,tn:tn,tot:tot});ch+=c.n;th+=tn;if(tot>peak+1e-9){peak=tot;peakH=i;}}
+  var prod=S.shift*S.days*(1-S.shrink/100),hrs=ch+th,raw=prod>0?hrs*7/prod:0,hc=Math.ceil(raw-1e-9);
+  return{rows:rows,callHrs:ch,chatHrs:th,hrs:hrs,hc:hc,raw:raw,callFte:prod>0?ch*7/prod:0,chatFte:prod>0?th*7/prod:0,peak:peak,peakH:peakH,
+    gap:S.current>0?hc-S.current:null,week:hrs*7,month:hrs*DPM};
+}
+
+/* ---------- static UI ---------- */
+function applyGrowth(g){S.cMode="growth";S.tMode="growth";S.cGrowth=g;S.tGrowth=g;}
+function buildStatic(){
+  var q=$("qchips");[0,3,5,6,8,10,15,20].forEach(function(g){var b=document.createElement("button");b.type="button";b.className="chip";b.textContent=g+"%";b.dataset.g=g;
+    b.addEventListener("click",function(){applyGrowth(g);sync();render();save();});q.appendChild(b);});
+  $("qGrowth").addEventListener("input",function(e){var v=parseFloat(e.target.value);if(!isFinite(v))return;applyGrowth(clamp("cGrowth",v));render();save();syncSkip("qGrowth");});
+  $("qGrowth").addEventListener("change",function(){sync();});
+  var hist=$("hist");Object.keys(HIST).forEach(function(m){var b=document.createElement("button");b.type="button";b.className="chip";b.textContent=m;b.dataset.m=m;
+    b.addEventListener("click",function(){S.tTotalM=HIST[m][0];S.tAppM=HIST[m][1];sync();render();save();});hist.appendChild(b);});
+  [["hgridC","hc","cShape"],["hgridT","ht","tShape"]].forEach(function(g){var hg=$(g[0]);for(var h=0;h<24;h++){var d=document.createElement("div");
+    d.innerHTML='<label for="'+g[1]+h+'">'+hh(h)+'</label><input type="number" min="0" step="0.1" id="'+g[1]+h+'">';hg.appendChild(d);
+    (function(h){d.querySelector("input").addEventListener("input",function(e){var v=parseFloat(e.target.value);S[g[2]][h]=isFinite(v)&&v>=0?v:0;render();save();});})(h);}});
+  NUM.forEach(function(k){$(k).addEventListener("input",function(e){var v=parseFloat(e.target.value);if(!isFinite(v))return;S[k]=clamp(k,v);render();save();syncSkip(k);});
+    $(k).addEventListener("change",function(){$(k).value=S[k];});});
+  $("tAiRange").addEventListener("input",function(e){S.tAi=clamp("tAi",parseFloat(e.target.value)||0);render();save();syncSkip("tAi");});
+  BOOL.forEach(function(k){$(k).addEventListener("change",function(e){S[k]=e.target.checked;render();save();});});
+  ["calls","chat","team"].forEach(function(t){$("tb-"+t).addEventListener("click",function(){tab=t;sync();});});
+  ["c","t"].forEach(function(ch){["growth","day","month"].forEach(function(m){$(ch+"m-"+m).addEventListener("click",function(){
+    var tf=ch==="c"?callForecast():chatForecast(),base=ch==="c"?S.cBase:chatBase().totB;
+    S[ch+"Mode"]=m;
+    if(m==="day")S[ch+"Day"]=Math.round(tf);
+    if(m==="month")S[ch+"Month"]=Math.round(tf*DPM/10)*10;
+    if(m==="growth")S[ch+"Growth"]=Math.round((tf/base-1)*1000)/10;
+    sync();render();save();});});});
+  ["dedicated","shared"].forEach(function(m){$("mx-"+m).addEventListener("click",function(){S.mix=m;sync();render();save();});});
+  $("reset").addEventListener("click",function(){S=JSON.parse(JSON.stringify(DEF));sync();render();save();});
+}
+function syncSkip(){/* keep the field being typed in untouched; refresh the others */sync();}
+function sync(){
+  NUM.forEach(function(k){if(document.activeElement!==$(k))$(k).value=S[k];});
+  $("tAiRange").value=S.tAi;
+  BOOL.forEach(function(k){$(k).checked=S[k];});
+  for(var h=0;h<24;h++){if(document.activeElement!==$("hc"+h))$("hc"+h).value=S.cShape[h];if(document.activeElement!==$("ht"+h))$("ht"+h).value=S.tShape[h];}
+  ["calls","chat","team"].forEach(function(t){$("tb-"+t).setAttribute("aria-pressed",tab===t);$("tab-"+t).hidden=tab!==t;});
+  ["c","t"].forEach(function(ch){["growth","day","month"].forEach(function(m){$(ch+"m-"+m).setAttribute("aria-pressed",S[ch+"Mode"]===m);$(ch+"f-"+m).hidden=S[ch+"Mode"]!==m;});});
+  $("mx-dedicated").setAttribute("aria-pressed",S.mix==="dedicated");$("mx-shared").setAttribute("aria-pressed",S.mix==="shared");
+  var same=S.cMode==="growth"&&S.tMode==="growth"&&S.cGrowth===S.tGrowth;
+  if(document.activeElement!==$("qGrowth"))$("qGrowth").value=same?S.cGrowth:"";
+}
+
+/* ---------- render ---------- */
+function pill(c,t){return '<span class="pill '+c+'">'+t+'</span>';}
+function gapHtml(g){return g===null?'<span style="color:var(--muted)">set agents</span>':(g>0?'<span class="gapneg">hire '+g+'</span>':(g===0?'<span class="gapok">matches</span>':'<span class="gapok">'+Math.abs(g)+' spare</span>'));}
+var lastC=null;
+function render(){
+  var CR=runCall(),TR=runChat(),C=combine(CR,TR),TR0=runChat({ai:0,aiApp:0}),C0=combine(CR,TR0),shared=S.mix==="shared";
+  var cf=callForecast(),cg=(cf/S.cBase-1)*100,cb=chatBase(),tf=chatForecast(),tg=(tf/cb.totB-1)*100;
+  document.querySelectorAll("#qchips .chip").forEach(function(c){c.setAttribute("aria-pressed",S.cMode==="growth"&&S.tMode==="growth"&&S.cGrowth===S.tGrowth&&Math.abs(S.cGrowth-Number(c.dataset.g))<1e-9);});
+  document.querySelectorAll("#hist .chip").forEach(function(c){var h=HIST[c.dataset.m];c.setAttribute("aria-pressed",h[0]===S.tTotalM&&h[1]===S.tAppM);});
+  $("cDerived").innerHTML="Forecast: <b>"+nf(cf,0)+" calls/day</b> ("+(cg>=0?"+":"")+nf(cg,1)+"%), about <b>"+nf(cf*DPM,0)+"</b> a month.";
+  $("cCap").innerHTML=S.cUseAb?"A "+nf(S.cAb,1)+"% drop rate with "+nf(S.cPat,0)+" sec patience means calls must be answered in <b>"+nf(S.cPat*S.cAb/100,1)+" sec</b> on average.":"Drop-rate target is off. Staffing follows the service level only.";
+  $("tDerived").innerHTML="Forecast: <b>"+nf(tf,0)+" chats/day</b> ("+(tg>=0?"+":"")+nf(tg,1)+"%), about <b>"+nf(tf*DPM,0)+"</b> a month. App chat <b>"+nf(tf*cb.share,0)+"</b>, other channels <b>"+nf(tf*(1-cb.share),0)+"</b> a day.";
+  $("tAiLine").innerHTML="AI resolves <b>"+nf(TR.aiDay,0)+"</b> of "+nf(TR.totalDay,0)+" chats a day (<b>"+nf(TR.totalDay?TR.aiDay/TR.totalDay*100:0,0)+"%</b>). Agents get <b>"+nf(TR.humanDay,0)+"</b>.";
+  $("mixNote").innerHTML=shared?"Chat work is added to the call agents as workload. No minimum crew for chat, and chat pickup time is not checked.":"Chat has its own agents, added on top of call agents each hour, with at least "+S.tFloor+" on every hour.";
+
+  $("k-hc").textContent=C.hc;
+  var sub=C.gap===null?"<span>enter current agents to see the gap</span>":(C.gap>0?pill("warn","Hire "+C.gap)+"<span>you have "+S.current+"</span>":(C.gap===0?pill("good","Matches your "+S.current):pill("good",Math.abs(C.gap)+" spare")+"<span>you have "+S.current+"</span>"));
+  sub+='<span style="flex-basis:100%">Calls '+nf(C.callFte,1)+' + chat '+nf(C.chatFte,1)+' people</span>';
+  var sv=C0.hc-C.hc;sub+='<span style="flex-basis:100%">'+(sv>0?"AI saves "+sv+(sv===1?" person":" people")+" ("+C0.hc+" without AI)":"AI saves no roster here ("+C0.hc+" without AI)")+"</span>";
+  $("k-hc-sub").innerHTML=sub;
+  $("k-hrs").textContent=nf(C.hrs,0);
+  $("k-hrs-sub").innerHTML="<span>Calls "+nf(C.callHrs,0)+" + chat "+nf(C.chatHrs,0)+". "+nf(C.week,0)+" a week, "+nf(C.month,0)+" a month.</span>";
+  var pr=C.rows[C.peakH];
+  $("k-peak").textContent=shared?nf(Math.ceil(C.peak-1e-9),0):nf(C.peak,0);
+  $("k-peak-sub").innerHTML="<span>busiest at "+hh(C.peakH)+"-"+hh((C.peakH+1)%24)+": "+nf(pr.cn,0)+" on calls, "+nf(pr.tn,shared?1:0)+" on chat</span>";
+  var okC=CR.pab*100<=S.cAb+1e-9||!S.cUseAb,okC2=CR.sl*100>=S.cSl-1e-9||!S.cUseSl,okCall=(S.cUseAb?CR.pab*100<=S.cAb+1e-9:true)&&(S.cUseSl?CR.sl*100>=S.cSl-1e-9:true);
+  var okChat=shared?true:(TR.sl*100>=S.tSl-1e-9||!S.tUseSl);
+  $("k-svc").textContent=((okCall?1:0)+(okChat?1:0))+"/2";
+  $("k-svc-sub").innerHTML=(okCall?pill("good","Calls ok"):pill("warn","Calls miss"))+"<span>"+nf(CR.pab*100,1)+"% dropped, "+nf(CR.sl*100,0)+"% in "+S.cT+"s</span>"+
+    '<span style="flex-basis:100%">'+(shared?"Chat sized by workload":(okChat?pill("good","Chat ok"):pill("warn","Chat miss"))+" "+nf(TR.sl*100,0)+"% picked up in "+S.tT+"s")+"</span>";
+  $("alert").innerHTML=(CR.allOk&&(shared||TR.allOk))?"":'<div class="warnbox">At least one hour cannot meet the targets at the agent limit. Relax a target or check the volumes.</div>';
+  $("chartsub").textContent=nf(cf,0)+" calls and "+nf(tf,0)+" chats a day ("+nf(TR.humanDay,0)+" reach agents). Hover a column for the numbers.";
+
+  // growth sweep (same % on both baselines)
+  var steps=[0,3,5,6,8,10,15,20,30],rows=[{cur:true}].concat(steps.map(function(s){return{g:s,cur:false};}));
+  var res=rows.map(function(r){var x;
+    if(r.cur){x=combine(CR,TR);x.cd=cf;x.td=tf;x.label="Your forecast";}
+    else{var cd=S.cBase*(1+r.g/100),td=cb.totB*(1+r.g/100),sh=cb.share;x=combine(runCall({callsDay:cd}),runChat({totalDay:td,appDay:td*sh}));x.cd=cd;x.td=td;x.label="+"+r.g+"%";}
+    x.cur=r.cur;return x;});
+  var maxH=Math.max.apply(null,res.map(function(x){return x.hc;}))||1;
+  $("scsub").textContent="Same growth applied to the call baseline ("+nf(S.cBase,0)+"/day) and the chat baseline ("+nf(cb.totB,0)+"/day). The first row is your forecast.";
+  $("sc").querySelector("tbody").innerHTML=res.map(function(x){return '<tr class="'+(x.cur?"cur":"")+'"><td>'+x.label+'</td><td>'+nf(x.cd,0)+'</td><td>'+nf(x.td,0)+'</td><td>'+nf(x.hrs,0)+'</td><td>'+x.hc+'<span class="hcbar" style="width:'+Math.round(x.hc/maxH*60)+'px"></span></td><td>'+gapHtml(x.gap)+'</td></tr>';}).join("");
+
+  // AI sweep
+  var aiSteps=[0,20,40,50,60,70,80,90,100],ar=[{a:S.tAi,cur:true}].concat(aiSteps.map(function(a){return{a:a,cur:false};})).map(function(r){
+    var t=runChat({ai:r.a/100}),x=combine(CR,t);x.a=r.a;x.cur=r.cur;x.humanDay=t.humanDay;return x;});
+  var maxA=Math.max.apply(null,ar.map(function(x){return x.hc;}).concat([C0.hc]))||1;
+  $("aisub").textContent="AI share on other channels. App chat and every other setting stay as set. Saved is the number of people fewer than with no AI at all ("+C0.hc+" on the roster).";
+  $("aitbl").querySelector("tbody").innerHTML=ar.map(function(x){var s=C0.hc-x.hc;
+    return '<tr class="'+(x.cur?"cur":"")+'"><td>'+(x.cur?"Yours ("+nf(x.a,0)+"%)":x.a+"%")+'</td><td>'+nf(x.humanDay,0)+'</td><td>'+nf(x.chatHrs,0)+'</td><td>'+nf(x.hrs,0)+'</td><td>'+x.hc+'</td><td>'+(s>0?'<span class="gapok">'+s+'</span>':'0')+'</td></tr>';}).join("");
+
+  $("hr").querySelector("tbody").innerHTML=C.rows.map(function(r){
+    return '<tr><td>'+hh(r.h)+'-'+hh((r.h+1)%24)+'</td><td>'+nf(r.c.calls,1)+'</td><td>'+r.cn+'</td><td>'+nf(r.c.pab*100,2)+'%</td><td>'+nf(r.t.human,1)+'</td><td>'+nf(r.tn,shared?1:0)+'</td><td>'+(shared?"-":nf(r.t.sl*100,1)+"%")+'</td><td><b>'+nf(r.tot,shared?1:0)+'</b></td></tr>';}).join("");
+  lastC=C;draw(C);
+}
+
+/* ---------- chart ---------- */
+function niceMax(v){if(v<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;return [1,2,3,4,5,6,8,10].filter(function(q){return q>=m-1e-9;})[0]*p;}
+function draw(C){
+  var el=$("chart");if(!C)return;var shared=S.mix==="shared",w=Math.max(280,el.clientWidth||600),L=34,Rg=8,iw=w-L-Rg,bw=iw/24;
+  var t1=8,h1=150,t2=t1+h1+34,h2=90,H=t2+h2+24,s='';
+  var amax=Math.max(3,Math.ceil(C.peak-1e-9)+1);
+  var vmax=niceMax(Math.max.apply(null,C.rows.map(function(r){return Math.max(r.c.calls,r.t.human);}))*1.1);
+  var cx=function(h){return L+bw*h+bw/2;},ay=function(v){return t1+h1-v/amax*h1;},vy=function(v){return t2+h2-v/vmax*h2;};
+  var bwid=Math.max(4,bw*0.68),step=amax<=8?1:(amax<=16?2:5),lab=bw>=22;
+  for(var v=0;v<=amax;v+=step){s+='<line class="gl" x1="'+L+'" x2="'+(w-Rg)+'" y1="'+ay(v)+'" y2="'+ay(v)+'"/><text class="tx" x="'+(L-6)+'" y="'+(ay(v)+4)+'" text-anchor="end">'+v+'</text>';}
+  C.rows.forEach(function(r){
+    var x=cx(r.h)-bwid/2,cc=!r.c.ok?"bar bad":"bar pk",tc=(!shared&&!r.t.ok)?"bar bad":"bar ch";
+    s+='<rect class="'+cc+'" x="'+x+'" y="'+ay(r.cn)+'" width="'+bwid+'" height="'+(ay(0)-ay(r.cn))+'"/>';
+    s+='<rect class="'+tc+'" x="'+x+'" y="'+ay(r.tot)+'" width="'+bwid+'" height="'+(ay(r.cn)-ay(r.tot))+'" rx="2"/>';
+    if(lab||r.h===C.peakH)s+='<text class="tt" x="'+cx(r.h)+'" y="'+(ay(r.tot)-4)+'" text-anchor="middle">'+nf(r.tot,shared?1:0)+'</text>';
+  });
+  s+='<line class="ax" x1="'+L+'" x2="'+(w-Rg)+'" y1="'+ay(0)+'" y2="'+ay(0)+'"/>';
+  s+='<text class="tx" x="'+L+'" y="'+(t2-12)+'" style="font-weight:600">Contacts per hour that reach agents</text>';
+  [0,vmax/2,vmax].forEach(function(v){s+='<line class="gl" x1="'+L+'" x2="'+(w-Rg)+'" y1="'+vy(v)+'" y2="'+vy(v)+'"/><text class="tx" x="'+(L-6)+'" y="'+(vy(v)+4)+'" text-anchor="end">'+nf(v,vmax<5?1:0)+'</text>';});
+  var p1=C.rows.map(function(r){return cx(r.h)+","+vy(r.c.calls);}).join(" "),p2=C.rows.map(function(r){return cx(r.h)+","+vy(r.t.human);}).join(" ");
+  s+='<polyline class="line" points="'+p1+'"/><polyline class="line ch" points="'+p2+'"/>';
+  var xs=w<520?4:(w<760?3:2);
+  for(var h=0;h<24;h+=xs){s+='<text class="tx" x="'+cx(h)+'" y="'+(vy(0)+16)+'" text-anchor="middle">'+(h<10?"0":"")+h+'</text>';}
+  C.rows.forEach(function(r){s+='<rect x="'+(L+bw*r.h)+'" y="'+t1+'" width="'+bw+'" height="'+(t2+h2-t1)+'" fill="transparent"><title>'+hh(r.h)+'-'+hh((r.h+1)%24)+': '+nf(r.c.calls,1)+' calls, '+r.cn+' call agents; '+nf(r.t.human,1)+' chats to agents, '+nf(r.tn,shared?1:0)+' chat agents; total '+nf(r.tot,shared?1:0)+'</title></rect>';});
+  el.innerHTML='<svg viewBox="0 0 '+w+' '+H+'" width="'+w+'" height="'+H+'" role="img" aria-label="Call and chat agents needed per hour, with calls and chats per hour below">'+s+'</svg>';
+}
+var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){draw(lastC);},80);});
+buildStatic();sync();render();
+})();
+</script>
+
+</body></html>
